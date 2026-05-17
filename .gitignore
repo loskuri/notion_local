@@ -26,6 +26,9 @@ dist/
 .env.*.local
 !.env.example
 
+# Claude Code (local settings contain machine-specific paths)
+.claude/settings.local.json
+
 # Editor
 .vscode/
 .idea/
