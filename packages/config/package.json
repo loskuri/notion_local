@@ -1,0 +1,11 @@
+{
+  "name": "@ai-workspace/config",
+  "private": true,
+  "version": "0.0.0",
+  "exports": {
+    "./eslint": "./eslint/index.js",
+    "./prettier": "./prettier/index.js",
+    "./typescript/base.json": "./typescript/base.json",
+    "./typescript/react.json": "./typescript/react.json"
+  }
+}

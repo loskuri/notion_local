@@ -1,0 +1,4 @@
+{
+  "extends": "@ai-workspace/config/typescript/base.json",
+  "include": ["src"]
+}
