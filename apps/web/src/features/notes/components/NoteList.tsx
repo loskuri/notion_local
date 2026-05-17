@@ -1,5 +1,7 @@
-import { formatDistanceToNow } from '@/lib/date'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useNotes } from '@/hooks/use-notes'
+import { formatDistanceToNow } from '@/lib/date'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -19,11 +21,11 @@ export function NoteList({ search, selectedId, onSelect }: Props) {
 
   if (isLoading) {
     return (
-      <div className="flex-1 overflow-y-auto">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="px-4 py-3 border-b border-border">
-            <div className="h-3 bg-muted rounded w-3/4 mb-2 animate-pulse" />
-            <div className="h-2 bg-muted rounded w-1/2 animate-pulse" />
+      <div className="flex-1 overflow-y-auto p-2 space-y-1">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="px-3 py-3 rounded-lg space-y-2">
+            <Skeleton className="h-3 w-3/4" />
+            <Skeleton className="h-2.5 w-1/2" />
           </div>
         ))}
       </div>
@@ -32,42 +34,51 @@ export function NoteList({ search, selectedId, onSelect }: Props) {
 
   if (isError) {
     return (
-      <div className="flex-1 flex items-center justify-center p-4 text-center">
-        <p className="text-sm text-muted-foreground">Failed to load notes</p>
+      <div className="flex-1 flex items-center justify-center p-6 text-center">
+        <p className="text-xs text-muted-foreground">Failed to load notes</p>
       </div>
     )
   }
 
   if (filtered.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center p-4 text-center">
-        <p className="text-sm text-muted-foreground">
-          {search ? 'No results' : 'No notes yet'}
-        </p>
+      <div className="flex-1 flex items-center justify-center p-6 text-center">
+        <p className="text-xs text-muted-foreground">{search ? 'No results' : 'No notes yet'}</p>
       </div>
     )
   }
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      {filtered.map((note) => (
-        <button
-          key={note.id}
-          onClick={() => onSelect(note.id)}
-          className={cn(
-            'w-full text-left px-4 py-3 border-b border-border hover:bg-muted/50 transition-colors',
-            selectedId === note.id && 'bg-muted'
-          )}
-        >
-          <p className="text-sm font-medium truncate">{note.title || 'Untitled'}</p>
-          <p className="text-xs text-muted-foreground truncate mt-0.5">
-            {note.content || 'No content'}
-          </p>
-          <p className="text-[10px] text-muted-foreground mt-1">
-            {formatDistanceToNow(note.updated_at)}
-          </p>
-        </button>
-      ))}
+    <div className="flex-1 overflow-y-auto p-2">
+      <AnimatePresence mode="popLayout" initial={false}>
+        {filtered.map((note, i) => (
+          <motion.button
+            key={note.id}
+            layout
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -6 }}
+            transition={{ duration: 0.15, delay: i * 0.03 }}
+            onClick={() => onSelect(note.id)}
+            className={cn(
+              'w-full text-left px-3 py-3 rounded-lg mb-0.5 transition-colors',
+              selectedId === note.id
+                ? 'bg-muted'
+                : 'hover:bg-muted/60'
+            )}
+          >
+            <p className="text-sm font-medium truncate leading-snug">
+              {note.title || 'Untitled'}
+            </p>
+            <p className="text-xs text-muted-foreground truncate mt-0.5">
+              {note.content || 'No content'}
+            </p>
+            <p className="text-[10px] text-muted-foreground/60 mt-1.5">
+              {formatDistanceToNow(note.updated_at)}
+            </p>
+          </motion.button>
+        ))}
+      </AnimatePresence>
     </div>
   )
 }

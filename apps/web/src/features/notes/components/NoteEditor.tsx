@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import { useNotes, useUpdateNote, useDeleteNote, useSummarizeNote } from '@/hooks/use-notes'
 import { useDebounce } from '@/hooks/use-debounce'
 import { cn } from '@/lib/utils'
@@ -27,7 +29,6 @@ export function NoteEditor({ noteId, onDelete }: Props) {
   const debouncedTitle = useDebounce(title)
   const debouncedContent = useDebounce(content)
 
-  // Sync when note selection changes
   useEffect(() => {
     if (!note) return
     setTitle(note.title)
@@ -36,7 +37,6 @@ export function NoteEditor({ noteId, onDelete }: Props) {
     setSaveStatus('saved')
   }, [noteId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-save on debounced change
   useEffect(() => {
     if (!isDirty) return
     setSaveStatus('saving')
@@ -46,14 +46,9 @@ export function NoteEditor({ noteId, onDelete }: Props) {
       .catch(() => setSaveStatus('unsaved'))
   }, [debouncedTitle, debouncedContent]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  function handleTitleChange(v: string) {
-    setTitle(v)
-    setIsDirty(true)
-    setSaveStatus('unsaved')
-  }
-
-  function handleContentChange(v: string) {
-    setContent(v)
+  function handleChange(field: 'title' | 'content', value: string) {
+    if (field === 'title') setTitle(value)
+    else setContent(value)
     setIsDirty(true)
     setSaveStatus('unsaved')
   }
@@ -77,63 +72,89 @@ export function NoteEditor({ noteId, onDelete }: Props) {
   if (!note) return null
 
   return (
-    <div className="flex flex-col h-full">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+      className="flex flex-col h-full"
+    >
       {/* Toolbar */}
       <div className="flex items-center justify-between px-8 py-3 border-b border-border shrink-0">
-        <span
-          className={cn(
-            'text-xs transition-colors',
-            saveStatus === 'saved' && 'text-muted-foreground',
-            saveStatus === 'saving' && 'text-muted-foreground animate-pulse',
-            saveStatus === 'unsaved' && 'text-muted-foreground'
-          )}
-        >
-          {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved' : '●'}
-        </span>
+        <AnimatePresence mode="wait">
+          <motion.span
+            key={saveStatus}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className={cn(
+              'text-xs tabular-nums',
+              saveStatus === 'saved' && 'text-muted-foreground/50',
+              saveStatus === 'saving' && 'text-muted-foreground',
+              saveStatus === 'unsaved' && 'text-muted-foreground/70'
+            )}
+          >
+            {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved' : '●'}
+          </motion.span>
+        </AnimatePresence>
+
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={handleSummarize}
             disabled={summarize.isPending}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-muted hover:bg-muted/80 disabled:opacity-50 transition-colors"
+            className="gap-1.5 text-xs"
           >
-            {summarize.isPending ? 'Summarizing…' : '✦ Summarize'}
-          </button>
-          <button
+            <span className="text-base leading-none">✦</span>
+            {summarize.isPending ? 'Summarizing…' : 'Summarize'}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={handleDelete}
             disabled={deleteNote.isPending}
-            className="px-3 py-1.5 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="text-xs text-muted-foreground hover:text-destructive"
           >
             Delete
-          </button>
+          </Button>
         </div>
       </div>
 
-      {/* Editor body */}
+      {/* Body */}
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-3xl mx-auto px-12 py-10 w-full">
           <input
             value={title}
-            onChange={(e) => handleTitleChange(e.target.value)}
+            onChange={(e) => handleChange('title', e.target.value)}
             placeholder="Untitled"
-            className="w-full text-3xl font-bold bg-transparent border-none outline-none placeholder:text-muted-foreground/40 mb-6"
+            className="w-full text-3xl font-bold bg-transparent border-none outline-none placeholder:text-muted-foreground/30 mb-6"
           />
           <textarea
             value={content}
-            onChange={(e) => handleContentChange(e.target.value)}
+            onChange={(e) => handleChange('content', e.target.value)}
             placeholder="Start writing…"
-            className="w-full min-h-[400px] bg-transparent border-none outline-none resize-none text-sm leading-7 placeholder:text-muted-foreground/40"
+            className="w-full min-h-[400px] bg-transparent border-none outline-none resize-none text-sm leading-7 placeholder:text-muted-foreground/30"
           />
 
-          {note.summary && (
-            <div className="mt-10 p-5 rounded-xl border border-border bg-muted/40">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-                AI Summary
-              </p>
-              <p className="text-sm leading-relaxed">{note.summary}</p>
-            </div>
-          )}
+          <AnimatePresence>
+            {note.summary && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 8 }}
+                transition={{ duration: 0.25 }}
+                className="mt-10 p-5 rounded-xl border border-border bg-muted/40"
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+                  AI Summary
+                </p>
+                <p className="text-sm leading-relaxed">{note.summary}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
-    </div>
+    </motion.div>
   )
 }
