@@ -1,9 +1,20 @@
-import { useAuthStore } from '@/stores/auth.store'
+import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { useAuthStore } from '@/stores/auth.store'
+import { useCurrentUser } from '@/hooks/use-current-user'
+import { NoteList } from './components/NoteList'
+import { NoteEditor } from './components/NoteEditor'
+import { EmptyState } from './components/EmptyState'
+import { CreateNoteDialog } from './components/CreateNoteDialog'
 
 export function DashboardPage() {
-  const logout = useAuthStore((s) => s.logout)
   const navigate = useNavigate()
+  const logout = useAuthStore((s) => s.logout)
+  const { data: user } = useCurrentUser()
+
+  const [selectedNoteId, setSelectedNoteId] = useState<number | null>(null)
+  const [search, setSearch] = useState('')
+  const [showCreate, setShowCreate] = useState(false)
 
   function handleLogout() {
     logout()
@@ -11,52 +22,72 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex">
-      {/* Sidebar */}
-      <aside className="w-60 border-r border-border flex flex-col gap-1 p-4">
-        <div className="flex items-center gap-2 mb-6">
-          <div className="h-7 w-7 rounded-md bg-primary" />
-          <span className="font-semibold text-sm">AI Workspace</span>
-        </div>
-        <nav className="flex flex-col gap-1 flex-1">
-          <SidebarItem label="Notes" active />
-          <SidebarItem label="Search" />
-          <SidebarItem label="AI Assistant" />
-        </nav>
-        <button
-          onClick={handleLogout}
-          className="text-left text-sm text-muted-foreground hover:text-foreground px-2 py-1.5 rounded-md hover:bg-muted"
-        >
-          Sign out
-        </button>
-      </aside>
-
-      {/* Main */}
-      <main className="flex-1 p-8">
-        <div className="max-w-3xl mx-auto">
-          <div className="flex items-center justify-between mb-8">
-            <h1 className="text-2xl font-semibold">Notes</h1>
-            <button className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90">
-              New note
+    <div className="flex h-screen overflow-hidden bg-background">
+      {/* Left panel — note list */}
+      <aside className="w-72 border-r border-border flex flex-col shrink-0">
+        {/* Header */}
+        <div className="p-4 border-b border-border shrink-0">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <div className="h-6 w-6 rounded-md bg-primary" />
+              <span className="text-sm font-semibold">AI Workspace</span>
+            </div>
+            <button
+              onClick={() => setShowCreate(true)}
+              title="New note"
+              className="h-6 w-6 flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground text-lg leading-none transition-colors"
+            >
+              +
             </button>
           </div>
-          <div className="text-center py-24 text-muted-foreground text-sm">
-            No notes yet — create your first one.
-          </div>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search notes…"
+            className="w-full bg-muted rounded-lg px-3 py-1.5 text-xs outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
+          />
         </div>
-      </main>
-    </div>
-  )
-}
 
-function SidebarItem({ label, active }: { label: string; active?: boolean }) {
-  return (
-    <button
-      className={`text-left text-sm px-2 py-1.5 rounded-md w-full ${
-        active ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-      }`}
-    >
-      {label}
-    </button>
+        {/* Note list */}
+        <NoteList
+          search={search}
+          selectedId={selectedNoteId}
+          onSelect={setSelectedNoteId}
+        />
+
+        {/* Footer */}
+        <div className="p-4 border-t border-border shrink-0">
+          <button
+            onClick={handleLogout}
+            className="w-full text-left text-xs text-muted-foreground hover:text-foreground px-2 py-1.5 rounded-md hover:bg-muted transition-colors"
+          >
+            {user?.email ?? 'Sign out'}
+          </button>
+        </div>
+      </aside>
+
+      {/* Right panel — editor */}
+      <main className="flex-1 overflow-hidden">
+        {selectedNoteId !== null ? (
+          <NoteEditor
+            key={selectedNoteId}
+            noteId={selectedNoteId}
+            onDelete={() => setSelectedNoteId(null)}
+          />
+        ) : (
+          <EmptyState onCreate={() => setShowCreate(true)} />
+        )}
+      </main>
+
+      {showCreate && (
+        <CreateNoteDialog
+          onClose={() => setShowCreate(false)}
+          onCreated={(id) => {
+            setShowCreate(false)
+            setSelectedNoteId(id)
+          }}
+        />
+      )}
+    </div>
   )
 }
